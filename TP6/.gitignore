@@ -1,0 +1,42 @@
+# Fichiers volumineux / generes
+best.pth
+*.pth
+traces/*.json
+runs/
+logs/
+__pycache__/
+*.pyc
+/tmp/
+
+# TP6 - Fichiers a ne pas pousser
+
+# Modeles et checkpoints
+*.pth
+*.pt
+*.ckpt
+
+# Traces et journaux
+logs/
+traces/
+runs/
+*.log
+
+# Archives et sauvegardes
+*.zip
+rapport_*.md
+*.bak
+*.tmp
+
+# Cache Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Scripts temporaires de verification
+install_tp6.sh
+verify_gpu.sh
+verify_mig.sh
+check_mig.py
+
+# Fichiers systeme
+.DS_Store
