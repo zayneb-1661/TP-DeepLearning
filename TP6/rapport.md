@@ -424,11 +424,3 @@ Pour l'**inférence CPU**, je retiendrais **INT8 compilé avec quatre threads** 
 Ce qui m'a le plus marquée, c'est que la limite change selon ce que j'optimise. En FP32, trois workers suffisent presque à atteindre le débit du calcul seul. Dès que je passe au BF16 et à la compilation, un seul worker devient clairement insuffisant. Sur les deux L4, c'est le réseau qui ralentit tout, alors que les données ne sont même pas lues depuis le disque. À l'inverse, pour l'inférence sur CPU, l'INT8 apporte un gain très concret sans perte de précision top-1 visible sur mes 500 images. Après ces essais, je retiens surtout qu'il faut **mesurer avant de choisir une optimisation** : la meilleure solution dépend de ce qui prend réellement du temps dans l'exécution.
 
 ---
-
-## Figures, fichiers et reproductibilité
-
-J'ai généré les figures **01 à 11** avec le script `generer_graphiques.py`, en utilisant les fichiers `results_*.csv` et les résultats de l'entraînement. Les graphiques sont enregistrés dans le dossier `images/`.
-
-Il me reste une vérification visuelle pour le profilage : ouvrir `traces/raw-w3.json` et `traces/small-w3.json` dans [Perfetto](https://ui.perfetto.dev/), observer le flux CUDA et les événements du DataLoader, puis placer mes deux captures dans `images/raw-w3.png` et `images/small-w3.png`. Les emplacements sont déjà prévus dans la partie correspondante du rapport. Je n'ajouterai pas les traces JSON volumineuses au dépôt Git.
-
-Je conserve avec le rapport les scripts Python et Slurm, les fichiers `results_bench.csv`, `results_maxbatch.csv`, `results_train.csv`, `results_ddp.csv`, `results_quant.csv` et les figures PNG. Je garde `best.pth` localement pour pouvoir refaire les essais de quantification, mais **je ne le mets pas sur Git**, car il est volumineux.
