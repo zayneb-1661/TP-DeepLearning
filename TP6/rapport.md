@@ -1,8 +1,5 @@
 # TP6 — Accélérer un ResNet-50
 
-**CSC8607 — Deep Learning · CI6**  
-**Compte rendu des expérimentations du 26 novembre 2026 — cluster de Télécom SudParis**
-
 ## Introduction
 
 Mon objectif était de voir, avec des mesures concrètes, ce qui ralentit l'entraînement d'un ResNet-50 et ce qui permet vraiment de l'accélérer. J'ai commencé par une référence en FP32. J'ai ensuite regardé séparément le calcul GPU et le chargement des images, puis testé TF32, BF16, `channels_last` et `torch.compile`. J'ai terminé par un essai d'entraînement distribué sur deux L4 et par la quantification INT8 pour l'inférence sur CPU.
