@@ -1,0 +1,21 @@
+#!/bin/bash
+#SBATCH --account=csc_8607
+#SBATCH --partition=gpu
+#SBATCH --qos=normal
+#SBATCH --gres=gpu:nvidia_h100_nvl:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=14G
+#SBATCH --time=00:10:00
+#SBATCH -J tp7-ex0
+#SBATCH -o logs/%x-%j.out
+
+set -euo pipefail
+
+source tp7_env.sh
+
+echo "===== ALLOCATION SLURM ====="
+echo "Job : $SLURM_JOB_ID"
+echo "Noeud : $(hostname)"
+nvidia-smi -L
+
+python -u check_env.py

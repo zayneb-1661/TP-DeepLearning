@@ -1,0 +1,16 @@
+runs/
+checkpoints/
+logs/
+*.pt
+*.pth
+*.ckpt
+*.zip
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# Fichiers de travail et sauvegardes
+rapport_avant_*.md
+tableaux_rapport.md
+GUIDE_FINALISATION.md
