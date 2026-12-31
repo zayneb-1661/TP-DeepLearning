@@ -1,0 +1,11 @@
+data/
+data_r4/
+runs/
+checkpoints/
+logs/
+*.pt
+*.pth
+*.zip
+__pycache__/
+*.pyc
+pip_check_*.txt
