@@ -2,7 +2,7 @@
 
 ## Exercice 0 — Environnement
 
-PyTorch 2.14.1, FAISS 1.14.3, GPU NVIDIA L4. Le test FAISS donne 100 % de correspondance avec PyTorch sur 1 000 requêtes (12,5 ms).
+PyTorch 2.14.1, NumPy 2.2.6, FAISS 1.14.3, GPU NVIDIA L4. Le test FAISS donne 100 % de correspondance avec PyTorch sur 1 000 requêtes (12,5 ms).
 
 ## Exercice 1 — Données MovieLens
 
@@ -79,45 +79,53 @@ Softmax + logQ est devant. Les écarts entre pertes dépassent généralement le
 
 **3.** Les pertes de première époque sont proches : 7,6635 sans masque et 7,6632 avec padmask. Pourtant, le diagnostic détecte des NaN en évaluation sur CPU et GPU, mais pas en entraînement. Avec le padding à gauche et le masque causal, les premières positions ne voient aucune clé valide.
 
-Le Recall@10 de padmask est de 0,91 %, mais ce run ne dure aussi qu'une époque. Sans la protection finale de rank_of_target, les NaN donneraient un rang artificiel de -1, donc un Recall parfait et un NDCG infini.
+Le Recall@10 de padmask est de 0,91 % (NDCG@10 : 0,45 %), contre 32,58 % (NDCG@10 : 18,87 %) pour SASRec. Ce run ne dure aussi qu.une époque. Sans la protection finale de rank_of_target, les NaN donneraient un rang artificiel de -1, donc un Recall parfait et un NDCG infini.
 
 **4.** FAISS retrouve les mêmes listes pour 100 % des utilisateurs : Recall@10 = 32,58 %. Le produit scalaire non normalisé convient puisque SASRec calcule directement ses scores ainsi.
 
 ## Rapport final
 
-### 1. Comparaison des principaux modèles — Leave-last-out
+### 1. Tableau général — Leave-last-out
 
-| Modèle | R@10 | NDCG@10 | HR@10 s100 | Pop. | Couv. | ΔGAP N / D / B |
-|---|---:|---:|---:|---:|---:|---|
-| Popularité | .0353 | .0173 | .4363 | .4163 | .0534 | 2.836 / 1.664 / 1.034 |
-| Two-Tower + logQ | .0790 | .0394 | .7008 | .1948 | .5626 | .134 / .255 / .273 |
-| Two-Tower + features | .0823 | .0409 | .6944 | .1927 | .5820 | .141 / .240 / .252 |
-| SASRec | **.3258** | **.1887** | **.8275** | .1297 | .6900 | -.196 / -.166 / -.175 |
-
-Les résultats détaillés des autres configurations figurent dans les tableaux précédents et les fichiers CSV.
+| Modèle | R@10 | NDCG@10 | R@20 | NDCG@20 | HR@10 s100 | Pop. | Couv. | ΔGAP N / D / B | Min |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| Popularité | 0,0353 | 0,0173 | 0,0636 | 0,0244 | 0,4363 | 0,4163 | 0,0534 | 2,836 / 1,664 / 1,034 | — |
+| Softmax | 0,0434 | 0,0204 | 0,0808 | 0,0297 | 0,5205 | 0,0493 | 0,9957 | -0,879 / -0,739 / -0,465 | 0,51 |
+| Softmax + logQ | 0,0790 | 0,0394 | 0,1387 | 0,0544 | 0,7008 | 0,1948 | 0,5626 | 0,134 / 0,255 / 0,273 | 0,33 |
+| logQ + features | 0,0823 | 0,0409 | 0,1386 | 0,0551 | 0,6944 | 0,1927 | 0,5820 | 0,141 / 0,240 / 0,252 | 0,71 |
+| logQ, τ=0,05 | 0,0775 | 0,0375 | 0,1358 | 0,0521 | 0,6656 | 0,1814 | 0,6603 | 0,047 / 0,166 / 0,196 | 0,38 |
+| BCE | 0,0695 | 0,0334 | 0,1174 | 0,0453 | 0,6753 | 0,2222 | 0,4895 | 0,452 / 0,425 / 0,385 | 0,70 |
+| BPR | 0,0632 | 0,0307 | 0,1132 | 0,0432 | 0,6543 | 0,1696 | 0,5861 | -0,054 / 0,079 / 0,160 | 0,61 |
+| **SASRec** | **0,3258** | **0,1887** | **0,4293** | **0,2148** | **0,8275** | 0,1297 | 0,6900 | -0,196 / -0,166 / -0,175 | 1,21 |
+| SASRec shuffled | 0,0724 | 0,0364 | 0,1240 | 0,0492 | 0,6844 | 0,1910 | 0,6989 | 0,016 / 0,231 / 0,296 | 1,12 |
+| SASRec padmask | 0,0091 | 0,0045 | 0,0157 | 0,0062 | 0,0974 | 0,1660 | 0,0545 | 1,105 / 0,077 / -0,517 | 0,01 |
 
 ### 2. Biais de popularité
 
-La popularité donne le biais le plus fort, surtout pour les utilisateurs de niche. SASRec obtient les meilleurs scores tout en gardant des ΔGAP négatifs et une couverture de 69 %. Sur ce découpage, précision et réduction du biais ne sont donc pas incompatibles.
+La popularité amplifie le biais pour les trois groupes, surtout les utilisateurs de niche (ΔGAP = 2,8355). BCE et Softmax + logQ donnent aussi des ΔGAP positifs pour tous les groupes. La softmax sans correction favorise au contraire fortement les films moins populaires (ΔGAP négatifs et couverture de 99,57 %).
+
+SASRec est le meilleur en NDCG@10 et réduit nettement le biais face à la popularité : ΔGAP = -0,1957 / -0,1659 / -0,1752 et couverture de 69 %. Ce n'est toutefois pas le moins biaisé au sens des ΔGAP les plus proches de zéro : BPR est plus équilibré sur ce critère.
 
 ### 3. Coupure temporelle globale
 
-Le test concerne 1 180 utilisateurs, dont 171 sans historique d'entraînement (14,5 %).
+J'obtiens **523 utilisateurs en validation** et **1 180 en test**, dont **171 sans historique d'entraînement (14,5 %)**.
 
-| Modèle | R@10 | NDCG@10 | R@20 | HR@10 s100 | Pop. | Couv. |
-|---|---:|---:|---:|---:|---:|---:|
-| Popularité | .0568 | **.0309** | .0949 | .4805 | .3400 | .0399 |
-| Two-Tower + logQ | .0398 | .0193 | .0746 | .4559 | .1431 | .6082 |
-| SASRec | **.0610** | .0297 | **.1008** | **.5720** | .1007 | .4692 |
+| Modèle | R@10 | NDCG@10 | R@20 | NDCG@20 | HR@10 s100 | Pop. | Couv. | ΔGAP N / D / B |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Popularité | 0,0568 | **0,0309** | 0,0949 | **0,0405** | 0,4805 | 0,3400 | 0,0399 | 8,916 / 1,708 / 1,059 |
+| Two-Tower + logQ | 0,0398 | 0,0193 | 0,0746 | 0,0280 | 0,4559 | 0,1431 | 0,6082 | 0,626 / 0,289 / 0,291 |
+| SASRec | **0,0610** | 0,0297 | **0,1008** | 0,0398 | **0,5720** | 0,1007 | 0,4692 | 1,771 / -0,241 / -0,197 |
 
-Avec cette coupure, SASRec garde le meilleur Recall@10, mais la popularité obtient le meilleur NDCG@10. Ce découpage est plus réaliste car les modèles prédisent des interactions futures. Pour les utilisateurs sans historique, il faut prévoir une stratégie de cold-start.
+En leave-last-out, SASRec domine largement. Avec la coupure globale, il garde le meilleur Recall@10, mais la popularité obtient le meilleur NDCG@10 et dépasse le Two-Tower. Cette coupure représente mieux un déploiement : on entraîne sur le passé et on prédit le futur.
 
-### 4. Évaluation échantillonnée
+Pour un utilisateur sans historique, le Two-Tower par identifiants n'a pas d'embedding utilisateur réellement appris ; SASRec n'a pas de séquence exploitable. Il faut alors une solution de repli, par exemple la popularité ou des caractéristiques de contenu.
 
-Le classement peut changer : avec le catalogue complet, sm-logq-feat dépasse sm-logq (8,23 % contre 7,90 % en Recall@10). Avec 100 négatifs, il passe derrière (69,44 % contre 70,08 %). Je privilégie donc le classement complet.
+### 4. Métriques échantillonnées
+
+Le classement n'est pas toujours conservé : sur le catalogue complet, sm-logq-feat dépasse sm-logq (8,23 % contre 7,90 % en Recall@10), mais passe derrière avec 100 négatifs (69,44 % contre 70,08 % en HR@10_s100). Je privilégie donc le classement complet.
 
 ### 5. Architecture pour 10 millions d'articles
 
-Je choisirais un système en deux étapes : Two-Tower + FAISS approximatif pour sélectionner rapidement les candidats, puis SASRec pour les reclasser.
+Je choisirais deux étages : un **Two-Tower** entraîné avec **softmax in-batch + correction logQ**, complété par des négatifs difficiles, pour récupérer quelques centaines de candidats via un index **FAISS approximatif** ; puis **SASRec** pour reclasser ces candidats selon l'historique récent, avec une perte de classement et des négatifs difficiles. Les films déjà vus seraient retirés.
 
-Je suivrais Recall, NDCG, couverture, ΔGAP, cold-start et latence P95. Le respect des 50 ms devra être vérifié sur le catalogue réel.
+Pour l'évaluation hors ligne, je garderais une **coupure temporelle globale** et un classement sur le catalogue complet, avec un suivi séparé du cold-start. En plus de Recall et NDCG, je mesurerais la couverture, le ΔGAP par groupe, la diversité et la **latence P95**. Les 50 ms devront être vérifiées sur le vrai catalogue.
