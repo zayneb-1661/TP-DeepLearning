@@ -79,7 +79,7 @@ Softmax + logQ est devant. Les écarts entre pertes dépassent généralement le
 
 **3.** Les pertes de première époque sont proches : 7,6635 sans masque et 7,6632 avec padmask. Pourtant, le diagnostic détecte des NaN en évaluation sur CPU et GPU, mais pas en entraînement. Avec le padding à gauche et le masque causal, les premières positions ne voient aucune clé valide.
 
-Le Recall@10 de padmask est de 0,91 % (NDCG@10 : 0,45 %), contre 32,58 % (NDCG@10 : 18,87 %) pour SASRec. Ce run ne dure aussi qu.une époque. Sans la protection finale de rank_of_target, les NaN donneraient un rang artificiel de -1, donc un Recall parfait et un NDCG infini.
+Le Recall@10 de padmask est de 0,91 % (NDCG@10 : 0,45 %), contre 32,58 % (NDCG@10 : 18,87 %) pour SASRec. Ce run ne dure aussi qu'une époque. Sans la protection finale de rank_of_target, les NaN donneraient un rang artificiel de -1, donc un Recall parfait et un NDCG infini.
 
 **4.** FAISS retrouve les mêmes listes pour 100 % des utilisateurs : Recall@10 = 32,58 %. Le produit scalaire non normalisé convient puisque SASRec calcule directement ses scores ainsi.
 
